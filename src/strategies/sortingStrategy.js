@@ -1,4 +1,5 @@
 import { selectionSort } from "../algoritma/selectionSort.js";
+import { quickSort } from "../algoritma/quickSort.js";
 
 export function urutkanFilm(movies, algoritma, pilihan = {}) {
     switch(algoritma) {
@@ -6,7 +7,7 @@ export function urutkanFilm(movies, algoritma, pilihan = {}) {
             return selectionSort(movies, pilihan);
         
         case "quick":
-            throw new Error("Quick sort lagi dibuat");
+            return quickSort(movies, pilihan);
 
         default:
             throw new Error("Algoritma pengurutan tidak dikenal.");

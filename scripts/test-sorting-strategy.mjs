@@ -37,11 +37,8 @@ console.log(
 console.log("\nMetrik:");
 console.log(hasilNaik.metrics);
 
-// Pengujian algoritma yang belum ada
-console.log("\nPengujian Quick Sort:");
-
-try {
-  urutkanFilm(daftarFilm, "quick");
-} catch (error) {
-  console.log(error.message);
-}
+// Quick Sort (pivot tetap: elemen terakhir)
+console.log("\nQuick Sort (pivot last):");
+const hasilQuick = urutkanFilm(daftarFilm, "quick", { order: "asc", pivot: "last" });
+console.log(hasilQuick.sortedMovies.map((film) => film.release_date));
+console.log(hasilQuick.metrics);
