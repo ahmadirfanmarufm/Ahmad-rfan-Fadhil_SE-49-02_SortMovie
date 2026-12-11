@@ -87,12 +87,20 @@ export function quickSort(movies, { order = "asc", pivot = "last" } = {}) {
     }
 
     function urutkan(low, high) {
-        if(low >= high) return;
+        while (low < high) {
+            const p = partisi(low, high);
 
-        const p = partisi(low, high);
+            const ukuranKiri = p - low;
+            const ukuranKanan = high - p;
 
-        urutkan(low, p - 1);
-        urutkan(p + 1, high);
+            if (ukuranKiri < ukuranKanan) {
+                urutkan(low, p - 1);
+                low = p + 1;
+            } else {
+                urutkan(p + 1, high);
+                high = p - 1;
+            }
+        }
     }
 
     urutkan(0, sortedMovies.length - 1);
