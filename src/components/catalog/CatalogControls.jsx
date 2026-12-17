@@ -12,13 +12,15 @@ const PIVOT_OPTIONS = [
     { value: "median3", label: "Median-of-Three" },
 ];
 
-const JUMLAH_OPTIONS = [100, 250, 500, 1000];
+const JUMLAH_OPTIONS = [100, 200, 400, 600, 800, 1000, 2000, 5000, 10000];
 
 export default function CatalogControls({
     jumlah,
     algoritma,
     pivot,
     urutan,
+    sedangMengurutkan,
+    errorSorting,
     onJumlahChange,
     onAlgoritmaChange,
     onPivotChange,
@@ -33,7 +35,8 @@ export default function CatalogControls({
                 <select
                     value={jumlah}
                     onChange={(e) => onJumlahChange(Number(e.target.value))}
-                    className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2"
+                    disabled={sedangMengurutkan}
+                    className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 disabled:opacity-40"
                 >
                     {JUMLAH_OPTIONS.map((n) => (
                         <option key={n} value={n}>
@@ -48,7 +51,8 @@ export default function CatalogControls({
                 <select
                     value={algoritma}
                     onChange={(e) => onAlgoritmaChange(e.target.value)}
-                    className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2"
+                    disabled={sedangMengurutkan}
+                    className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 disabled:opacity-40"
                 >
                     {ALGORITMA_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -63,7 +67,7 @@ export default function CatalogControls({
                 <select
                     value={pivot}
                     onChange={(e) => onPivotChange(e.target.value)}
-                    disabled={algoritma !== "quick"}
+                    disabled={algoritma !== "quick" || sedangMengurutkan}
                     className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 disabled:opacity-40"
                 >
                     {PIVOT_OPTIONS.map((opt) => (
@@ -79,7 +83,8 @@ export default function CatalogControls({
                 <select
                     value={urutan}
                     onChange={(e) => onUrutanChange(e.target.value)}
-                    className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2"
+                    disabled={sedangMengurutkan}
+                    className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 disabled:opacity-40"
                 >
                     <option value="asc">Terlama ke terbaru</option>
                     <option value="desc">Terbaru ke terlama</option>
@@ -89,18 +94,34 @@ export default function CatalogControls({
             <div className="flex items-end gap-2">
                 <button
                     onClick={onSort}
-                    className="flex-1 rounded-md bg-blue-500 px-4 py-2 font-medium hover:bg-blue-600"
+                    disabled={sedangMengurutkan}
+                    className="flex-1 rounded-md bg-blue-500 px-4 py-2 font-medium hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    Urutkan
+                    {sedangMengurutkan
+                        ? "Sedang mengurutkan..."
+                        : "Urutkan"}
                 </button>
 
                 <button
                     onClick={onShuffle}
-                    className="rounded-md border border-zinc-700 px-4 py-2 text-zinc-300 hover:bg-zinc-800"
+                    disabled={sedangMengurutkan}
+                    className="rounded-md border border-zinc-700 px-4 py-2 text-zinc-300 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     Acak
                 </button>
             </div>
+
+            {sedangMengurutkan && (
+                <p role="status" className="text-sm text-blue-400 sm:col-span-2 lg:col-span-5">
+                    Pengurutan sedang berlangsung. Silakan tunggu.
+                </p>
+            )}
+
+            {errorSorting && (
+                <p role="alert" className="text-sm text-red-400 sm:col-span-2 lg:col-span-5">
+                    {errorSorting}
+                </p>
+            )}
         </div>
     );
 }

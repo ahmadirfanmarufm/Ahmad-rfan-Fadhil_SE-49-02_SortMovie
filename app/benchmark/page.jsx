@@ -12,14 +12,14 @@ import BenchmarkTable from "../../src/components/benchmark/BenchmarkTable.jsx";
 
 export default function BenchmarkPage() {
     const [hasilBenchmark, setHasilBenchmark] = useState([]);
-    const [ukuranTerpilih, setUkuranTerpilih] = useState([100, 200, 400, 600, 800, 1000]);
+    const [ukuranTerpilih, setUkuranTerpilih] = useState([100, 1000]);
     const [kasusTerpilih, setKasusTerpilih] = useState("average");
     const [status, setStatus] = useState("belum");
     const [error, setError] = useState("");
 
-    function jalankanBenchmark() {
-        if (ukuranTerpilih.length < 6) {
-            setError("Pilih minimal 6 ukuran data.");
+    async function jalankanBenchmark() {
+        if (ukuranTerpilih.length < 2) {
+            setError("Pilih seluruh ukuran data yang tersedia.");
             return;
         }
 
@@ -27,18 +27,15 @@ export default function BenchmarkPage() {
         setError("");
 
         try {
-            const hasil = getBenchmarkData(ukuranTerpilih);
+            const hasil = await getBenchmarkData(ukuranTerpilih);
 
             setHasilBenchmark(hasil);
             setStatus("selesai");
-        } catch (err) {
-            setError(
-                err instanceof Error
-                    ? err.message
-                    : "Terjadi kesalahan saat menjalankan benchmark."
-            );
+        } catch (error) {
+            console.error("Benchmark gagal:", error);
 
-            setStatus("gagal");
+            setError(error.message || "Terjadi kesalahan saat benchmark.");
+            setStatus("error");
         }
     }
 
@@ -109,10 +106,7 @@ export default function BenchmarkPage() {
                     <button
                         type="button"
                         onClick={jalankanBenchmark}
-                        disabled={
-                            status === "memproses" ||
-                            ukuranTerpilih.length < 6
-                        }
+                        disabled={status === "memproses" || ukuranTerpilih.length < 2}
                         className="w-full rounded-md bg-blue-500 px-4 py-3 font-medium text-white transition-colors hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                     >
                         {status === "memproses"
@@ -167,8 +161,7 @@ export default function BenchmarkPage() {
                         </p>
 
                         <p className="mt-2 text-sm text-zinc-500">
-                            Pilih minimal enam ukuran data, lalu tekan
-                            Jalankan Benchmark.
+                            Pastikan seluruh sembilan ukuran data dipilih untuk eksperimen akhir!
                         </p>
                     </div>
                 )}

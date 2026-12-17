@@ -1,94 +1,92 @@
+import { quickSort } from "../algoritma/quickSort.js";
 
-function buatFilm(index) {
-    const tanggal = new Date(
-        Date.UTC(2000, 0, 1 + index)
-    ).toISOString().slice(0, 10);
 
-    return {
-        id: index + 1,
-        title: `Movie ${index + 1}`,
-        release_date: tanggal,
+function buatRandom(seed = 12345) {
+    let state = seed % 2147483647;
+
+    if (state <= 0) state += 2147483646;
+
+    return function random() {
+        state = (state * 16807) % 2147483647;
+        return (state - 1) / 2147483646;
     };
 }
 
-function buatDataBerurutan(n) {
-    const movies = [];
+// Sampling tanpa pengembalian menggunakan Fisher-Yates parsial.
+function samplingManual(source, n, random) {
+    const indices = source.map((_, index) => index);
+    const hasil = [];
 
-    for (let x = 0; x < n; x++) {
-        movies.push(buatFilm(x));
-    }
+    for (let i = 0; i < n; i++) {
+        const j = i + Math.floor(random() * (indices.length - i));
 
-    return movies;
-}
+        [indices[i], indices[j]] = [indices[j], indices[i]];
 
-function shuffleManual(data, seed = 12345) {
-    const hasil = [...data];
-    let state = seed;
-
-    function random() {
-        state = (state * 16807) % 2147483647;
-        return (state - 1) / 2147483646;
-    }
-
-    for (let x = hasil.length - 1; x > 0; x--) {
-        const y = Math.floor(random() * (x + 1));
-
-        const temp = hasil[x];
-        hasil[x] = hasil[y];
-        hasil[y] = temp;
+        hasil.push(source[indices[i]]);
     }
 
     return hasil;
 }
 
-// Menyusun median pada posisi terakhir setiap subarray.
-function susunBestCaseQuickSort(data) {
-    function susun(low, high) {
-        if (low > high) return [];
+function shuffleManual(data, seed = 12345) {
+    const hasil = [...data];
+    const random = buatRandom(seed);
 
-        const mid = Math.floor((low + high) / 2);
+    for (let i = hasil.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
 
-        const kiri = susun(low, mid - 1);
-        const kanan = susun(mid + 1, high);
-
-        const hasil = [];
-
-        // Urutan elemen yang lebih kecil dari pivot.
-        for (let i = 0; i < kiri.length; i++) {
-            hasil.push(kiri[i]);
-        }
-
-        // Rotasi kanan agar hasil partisi Lomuto sesuai urutan yang diinginkan.
-        if (kanan.length > 0) {
-            hasil.push(kanan[kanan.length - 1]);
-
-            for (let i = 0; i < kanan.length - 1; i++) {
-                hasil.push(kanan[i]);
-            }
-        }
-
-        // Median menjadi pivot terakhir.
-        hasil.push(data[mid]);
-
-        return hasil;
+        [hasil[i], hasil[j]] = [hasil[j], hasil[i]];
     }
 
-    return susun(0, data.length - 1);
+    return hasil;
 }
 
+// Membentuk susunan kandidat Best Case untuk pivot terakhir.
+// Keberhasilannya tetap harus diperiksa dengan jumlah perbandingan aktual.
+function susunBestCaseQuickSort(data) {
+    if (data.length <= 1) return [...data];
 
-export function generateTestCases(n, seed = 12345) {
-    if (!Number.isInteger(n) || n < 0) {
-        throw new Error("Ukuran data harus bilangan bulat non-negatif.");
+    const mid = Math.floor((data.length - 1) / 2);
+
+    return [
+        ...susunBestCaseQuickSort(data.slice(0, mid)),
+        ...susunBestCaseQuickSort(data.slice(mid + 1)),
+        data[mid],
+    ];
+}
+
+export function generateTestCases(n, sourceMovies, seed = 12345) {
+    if (!Number.isInteger(n) || n <= 0) {
+        throw new Error("Ukuran data harus bilangan bulat positif.");
     }
 
-    const sorted = buatDataBerurutan(n);
-    const shuffled = shuffleManual(sorted, seed);
+    if (!Array.isArray(sourceMovies) || sourceMovies.length === 0) {
+        throw new Error("Dataset film asli tidak tersedia.");
+    }
+
+    if (n > sourceMovies.length) {
+        throw new Error("Ukuran data melebihi jumlah film dalam dataset.");
+    }
+
+    const random = buatRandom(seed);
+    const sampled = samplingManual(sourceMovies, n, random);
+
+    // Urutkan berdasarkan tanggal untuk mendapatkan data terurut.
+    const sorted = quickSort(sampled, {
+        order: "asc",
+        pivot: "median3",
+    }).sortedMovies;
+
+    const shuffled = shuffleManual(sampled, seed);
+
+    const bestQuick = susunBestCaseQuickSort(sorted);
 
     return {
+        metode: "sampling",
+
         best: {
             selection: [...sorted],
-            quick: susunBestCaseQuickSort(sorted),
+            quick: bestQuick,
         },
 
         average: {
@@ -98,7 +96,8 @@ export function generateTestCases(n, seed = 12345) {
 
         worst: {
             selection: [...sorted].reverse(),
-            quick: [...sorted],
+            quick: [...sorted].reverse(),
         },
     };
 }
+

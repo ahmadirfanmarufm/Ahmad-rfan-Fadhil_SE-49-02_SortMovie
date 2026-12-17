@@ -1,18 +1,14 @@
 
 "use client";
 
-const UKURAN_DATA = [100, 200, 400, 600, 800, 1000, 2000, 5000];
+const UKURAN_DATA = [100, 200, 400, 600, 800, 1000, 2000, 5000, 10000];
 
-export default function BenchmarkSizeSelector({
-    selectedSizes = [],
-    onChange,
-    disabled = false,
-}) {
+export default function BenchmarkSizeSelector({ selectedSizes = [], onChange, disabled = false }) {
     function toggleSize(size) {
         const isSelected = selectedSizes.includes(size);
 
         if (isSelected) {
-            if (selectedSizes.length <= 6) return;
+            if (selectedSizes.length <= 2) return;
 
             onChange(selectedSizes.filter((item) => item !== size));
             return;
@@ -29,7 +25,7 @@ export default function BenchmarkSizeSelector({
                 </h2>
 
                 <p className="mt-1 text-sm text-zinc-400">
-                    Pilih minimal 6 dari 8 ukuran data yang tersedia.
+                    Pilih minimal 2 dari 9 ukuran data yang tersedia.
                 </p>
             </div>
 
@@ -68,17 +64,17 @@ export default function BenchmarkSizeSelector({
 
             <div className="mt-4 flex items-center justify-between gap-3">
                 <p className="text-sm text-zinc-400">
-                    {selectedSizes.length} dari 8 ukuran dipilih
+                    {selectedSizes.length} dari {UKURAN_DATA.length} ukuran dipilih
                 </p>
 
                 <p className={`text-sm font-medium ${
-                    selectedSizes.length >= 6
+                    selectedSizes.length >= 2
                         ? "text-green-400"
                         : "text-amber-400"
                 }`}>
-                    {selectedSizes.length >= 6
+                    {selectedSizes.length >= 2
                         ? "Memenuhi syarat"
-                        : `Pilih ${6 - selectedSizes.length} lagi`}
+                        : `Pilih ${2 - selectedSizes.length} lagi`}
                 </p>
             </div>
         </section>

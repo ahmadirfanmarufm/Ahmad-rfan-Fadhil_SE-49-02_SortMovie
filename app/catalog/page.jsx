@@ -2,41 +2,61 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-
-import { urutkanFilm } from "../../src/strategies/sortingStrategy.js";
+import { useEffect, useState, useRef } from "react";
 
 import CatalogControls from "../../src/components/catalog/CatalogControls.jsx";
 import CatalogMetrics from "../../src/components/catalog/CatalogMetrics.jsx";
 import MovieTable from "../../src/components/catalog/MovieTable.jsx";
 
-function ambilSampelAcak(daftar, jumlah) {
+function samplingTanpaPengembalian(daftar, jumlah) {
     const salinan = [...daftar];
-    const n = Math.min(jumlah, salinan.length);
 
-    for (let i = 0; i < n; i++) {
-        const j = i + Math.floor(Math.random() * (salinan.length - i));
+    for (let i = 0; i < jumlah; i++) {
+        const j = i + Math.floor(
+            Math.random() * (salinan.length - i)
+        );
 
-        const temp = salinan[i];
-        salinan[i] = salinan[j];
-        salinan[j] = temp;
+        [salinan[i], salinan[j]] = [salinan[j], salinan[i]];
     }
 
-    return salinan.slice(0, n);
+    return salinan.slice(0, jumlah);
+}
+
+function ambilSampelAcak(daftar, jumlah) {
+    if (!Array.isArray(daftar) || daftar.length === 0) {
+        return [];
+    }
+
+    return samplingTanpaPengembalian(daftar, jumlah);
 }
 
 export default function CatalogPage() {
+    const workerRef = useRef(null);
+    const [sedangMengurutkan, setSedangMengurutkan] = useState(false);
+    const [errorSorting, setErrorSorting] = useState("");
+
+    const [metrik, setMetrik] = useState(null);
+    const [waktuEksekusi, setWaktuEksekusi] = useState(null);
+
     const [semuaFilm, setSemuaFilm] = useState([]);
     const [status, setStatus] = useState("memuat");
 
     const [jumlah, setJumlah] = useState(100);
     const [sampel, setSampel] = useState([]);
 
+    const [versiData, setVersiData] = useState(0);
+
     const [algoritma, setAlgoritma] = useState("selection");
     const [pivot, setPivot] = useState("median3");
     const [urutan, setUrutan] = useState("asc");
 
     const [hasil, setHasil] = useState(null);
+
+    useEffect(() => {
+        return () => {
+            workerRef.current?.terminate();
+        };
+    }, []);
 
     useEffect(() => {
         fetch("/data/movies.json")
@@ -57,39 +77,82 @@ export default function CatalogPage() {
             });
     }, []);
 
+    function resetHasil() {
+        setHasil(null);
+        setMetrik(null);
+        setWaktuEksekusi(null);
+        setErrorSorting("");
+    }
+
     function gantiJumlah(nilai) {
         setJumlah(nilai);
         setSampel(ambilSampelAcak(semuaFilm, nilai));
-        setHasil(null);
+        setVersiData((versi) => versi + 1);
+        resetHasil();
     }
 
     function acakUlang() {
         setSampel(ambilSampelAcak(semuaFilm, jumlah));
-        setHasil(null);
+        setVersiData((versi) => versi + 1);
+        resetHasil();
     }
 
     function urutkan() {
-        const mulai = performance.now();
+        if (sedangMengurutkan || sampel.length === 0) return;
 
-        const { sortedMovies, metrics } = urutkanFilm(
-            sampel,
-            algoritma,
-            {
-                order: urutan,
-                pivot,
-            }
+        setSedangMengurutkan(true);
+        setErrorSorting("");
+
+        workerRef.current?.terminate();
+
+        const worker = new Worker(
+            new URL("../../src/workers/sorting.worker.js", import.meta.url),
+            { type: "module" }
         );
 
-        const waktu = performance.now() - mulai;
+        workerRef.current = worker;
 
-        setHasil({
-            daftar: sortedMovies,
-            metrics,
-            waktu,
+        worker.onmessage = (event) => {
+            const {
+                success,
+                sortedMovies,
+                metrics,
+                waktuEksekusi,
+                error,
+            } = event.data;
+
+            if (success) {
+                setHasil(sortedMovies);
+                setMetrik(metrics);
+                setWaktuEksekusi(waktuEksekusi);
+            } else {
+                setErrorSorting(error || "Pengurutan gagal.");
+            }
+
+            worker.terminate();
+            workerRef.current = null;
+            setSedangMengurutkan(false);
+        };
+
+        worker.onerror = () => {
+            setErrorSorting(
+                "Terjadi kesalahan saat menjalankan pengurutan."
+            );
+
+            worker.terminate();
+            workerRef.current = null;
+            setSedangMengurutkan(false);
+        };
+
+        worker.postMessage({
+            sampel,
+            algoritma,
+            urutan,
+            pivot,
         });
     }
 
-    const tampil = hasil ? hasil.daftar : sampel;
+    const tampil = hasil ?? sampel;
 
     return (
         <main className="min-h-screen bg-zinc-950 px-6 py-10 text-white">
@@ -130,6 +193,8 @@ export default function CatalogPage() {
                             algoritma={algoritma}
                             pivot={pivot}
                             urutan={urutan}
+                            sedangMengurutkan={sedangMengurutkan}
+                            errorSorting={errorSorting}
                             onJumlahChange={gantiJumlah}
                             onAlgoritmaChange={(nilai) => {
                                 setAlgoritma(nilai);
@@ -147,9 +212,15 @@ export default function CatalogPage() {
                             onShuffle={acakUlang}
                         />
 
-                        <CatalogMetrics hasil={hasil} />
+                        <CatalogMetrics
+                            hasil={hasil}
+                            metrik={metrik}
+                            waktuEksekusi={waktuEksekusi}
+                            algoritma={algoritma}
+                            pivot={pivot}
+                        />
 
-                        <MovieTable films={tampil} />
+                        <MovieTable key={versiData} films={tampil}/>
                     </>
                 )}
             </div>
