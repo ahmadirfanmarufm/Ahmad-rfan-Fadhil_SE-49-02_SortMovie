@@ -5,51 +5,6 @@ import { generateTestCases } from "./generateTestCases.js";
 
 const UKURAN_DATA = [100, 200, 400, 600, 800, 1000, 2000, 5000, 10000];
 
-function getKonfigurasiPengukuran(algoritma, n) {
-    if (algoritma === "selection" && n >= 5000) {
-        return {
-            warmup: 0,
-            pengukuran: 1,
-        };
-    }
-
-    if (algoritma === "quick" && n >= 5000) {
-        return {
-            warmup: 1,
-            pengukuran: 5,
-        };
-    }
-
-    return {
-        warmup: 3,
-        pengukuran: 10,
-    };
-}
-
-function medianManual(data) {
-    const hasil = [...data];
-
-    for (let i = 1; i < hasil.length; i++) {
-        const nilai = hasil[i];
-        let j = i - 1;
-
-        while (j >= 0 && hasil[j] > nilai) {
-            hasil[j + 1] = hasil[j];
-            j--;
-        }
-
-        hasil[j + 1] = nilai;
-    }
-
-    const tengah = Math.floor(hasil.length / 2);
-
-    if (hasil.length % 2 === 0) {
-        return (hasil[tengah - 1] + hasil[tengah]) / 2;
-    }
-
-    return hasil[tengah];
-}
-
 function validasiHasil(input, output) {
     if (input.length !== output.length) {
         return false;
@@ -82,40 +37,28 @@ function validasiHasil(input, output) {
 
     return true;
 }
-function ukurAlgoritma(algoritma, data) {
-    const { warmup, pengukuran } = getKonfigurasiPengukuran(algoritma, data.length);
 
+function ukurAlgoritma(algoritma, data) {
     const options = algoritma === "quick" ? { order: "asc", pivot: "last" } : { order: "asc" };
 
     const fungsiSort = algoritma === "quick" ? quickSort : selectionSort;
 
-    for (let i = 0; i < warmup; i++) {
-        fungsiSort(data, options);
-    }
+    const mulai = performance.now();
 
-    const waktuPengukuran = [];
-    let hasilTerakhir;
+    const hasil = fungsiSort(data, options);
 
-    for (let i = 0; i < pengukuran; i++) {
-        const mulai = performance.now();
+    const selesai = performance.now();
 
-        hasilTerakhir = fungsiSort(data, options);
-
-        const selesai = performance.now();
-        waktuPengukuran.push(selesai - mulai);
-    }
-
-    if (!validasiHasil(data, hasilTerakhir.sortedMovies)) {
+    if (!validasiHasil(data, hasil.sortedMovies)) {
         throw new Error(`Hasil pengurutan ${algoritma} tidak valid!`);
     }
 
     return {
-        waktuMs: medianManual(waktuPengukuran),
-        perbandingan: hasilTerakhir.metrics.perbandingan,
-        tukar: hasilTerakhir.metrics.tukar,
+        waktuMs: selesai - mulai,
+        perbandingan: hasil.metrics.perbandingan,
+        tukar: hasil.metrics.tukar,
     };
 }
-
 
 export function runBenchmark(ukuranData, sourceMovies, kasusUji = ["best", "average", "worst"]) {
     if (!Array.isArray(ukuranData) || ukuranData.length < 2 || ukuranData.length > UKURAN_DATA.length || ukuranData.some((n) => !UKURAN_DATA.includes(n)) || new Set(ukuranData).size !== ukuranData.length) {
