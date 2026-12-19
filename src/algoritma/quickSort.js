@@ -16,9 +16,7 @@ export function quickSort(movies, { order = "asc", pivot = "last" } = {}) {
     let perbandingan = 0;
     let tukar = 0;
 
-    const harusDiKiri = order === "asc"
-        ? (hasil) => hasil < 0
-        : (hasil) => hasil > 0;
+    const harusDiKiri = order === "asc" ? (hasil) => hasil < 0 : (hasil) => hasil > 0;
 
     function bandingkan(i, j) {
         perbandingan++;

@@ -1,57 +1,59 @@
 
-function selectionSortComparisons(n) {
+const COP_SECONDS = 1e-8;
+
+function selectionComparisons(n) {
     return (n * (n - 1)) / 2;
 }
 
-// Menghitung perbandingan Quick Sort dengan partisi seimbang.
-function quickSortBestComparisons(n) {
+function quickBestComparisons(n) {
     if (n <= 1) return 0;
 
-    const kiri = Math.floor((n - 1) / 2);
-    const kanan = n - 1 - kiri;
+    const left = Math.floor((n - 1) / 2);
+    const right = n - 1 - left;
 
-    return (n - 1)
-        + quickSortBestComparisons(kiri)
-        + quickSortBestComparisons(kanan);
+    return (n - 1) + quickBestComparisons(left) + quickBestComparisons(right);
 }
 
-// Menghitung perbandingan Quick Sort untuk pivot terakhir
-// pada data yang menghasilkan partisi paling tidak seimbang.
-function quickSortWorstComparisons(n) {
+
+function quickAverageComparisons(n) {
+    if (n <= 1) return 0;
+
+    const left = Math.floor(n / 4);
+    const right = Math.floor((3 * n) / 4);
+
+    return n
+        + quickAverageComparisons(left)
+        + quickAverageComparisons(right);
+}
+
+function quickWorstComparisons(n) {
     return (n * (n - 1)) / 2;
 }
 
-// Perkiraan jumlah perbandingan Quick Sort pada kasus rata-rata.
-function quickSortAverageComparisons(n) {
-    let harmonic = 0;
-
-    for (let i = 1; i <= n; i++) {
-        harmonic += 1 / i;
-    }
-
-    return 2 * (n + 1) * harmonic - 4 * n;
+function calculateTimeMs(comparisons) {
+    return comparisons * COP_SECONDS * 1000;
 }
 
 export function getTheoreticalAnalysis(n, caseName) {
     if (!Number.isInteger(n) || n < 0) {
-        throw new Error("Ukuran data harus bilangan bulat non-negatif.");
+        throw new Error("Ukuran data tidak valid.");
     }
 
-    const selection = selectionSortComparisons(n);
+    const selection = selectionComparisons(n);
 
     let quick;
 
     switch (caseName) {
         case "best":
-            quick = quickSortBestComparisons(n);
+            quick = quickBestComparisons(n);
             break;
 
         case "average":
-            quick = quickSortAverageComparisons(n);
+            quick = quickAverageComparisons(n);
             break;
 
         case "worst":
-            quick = quickSortWorstComparisons(n);
+            quick = quickWorstComparisons(n);
             break;
 
         default:
@@ -59,7 +61,16 @@ export function getTheoreticalAnalysis(n, caseName) {
     }
 
     return {
-        selection,
-        quick,
+        copSeconds: COP_SECONDS,
+
+        selection: {
+            comparisons: selection,
+            timeMs: calculateTimeMs(selection),
+        },
+
+        quick: {
+            comparisons: quick,
+            timeMs: calculateTimeMs(quick),
+        },
     };
 }

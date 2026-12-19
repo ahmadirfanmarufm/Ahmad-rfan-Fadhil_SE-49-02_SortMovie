@@ -83,8 +83,7 @@ function validasiHasil(input, output) {
     return true;
 }
 function ukurAlgoritma(algoritma, data) {
-    const { warmup, pengukuran } =
-        getKonfigurasiPengukuran(algoritma, data.length);
+    const { warmup, pengukuran } = getKonfigurasiPengukuran(algoritma, data.length);
 
     const options = algoritma === "quick" ? { order: "asc", pivot: "last" } : { order: "asc" };
 
